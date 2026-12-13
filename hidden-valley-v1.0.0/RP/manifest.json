@@ -1,0 +1,39 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Hidden Valley: Resources",
+    "description": "The VALLEY REMOTE's name and icon.",
+    "uuid": "f7886e6c-5d93-43ad-95ad-5a9206cad237",
+    "version": [
+      1,
+      0,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      120
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "8f8081c5-0505-4f1c-b154-3ec80094ec37",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "uuid": "9715178b-c776-4a35-a079-f9a5c3563a4d",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ]
+}

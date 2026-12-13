@@ -1,6 +1,6 @@
 # push-changes
 
-Simple bash script that adds, commits, and pushes any local changes in a git repository to the working branch.
+Bash script that stages, commits and pushes local changes in a git repository.
 
 ## Usage
 
@@ -8,14 +8,40 @@ Simple bash script that adds, commits, and pushes any local changes in a git rep
 bash push-changes.sh "Your commit message"
 ```
 
-If no message is provided, it defaults to:
+Run it from the repository, or point it to one:
 
+```bash
+bash push-changes.sh --repo /path/to/repo "Your commit message"
 ```
-Update Orbital Weapons and Hidden Valley packs
-```
+
+## Options
+
+| Option | Meaning |
+| --- | --- |
+| `-r`, `--repo DIR` | Repository to use. Default: current directory. |
+| `-b`, `--branch NAME` | Branch to commit and push. Default: current branch. |
+| `-m`, `--message TEXT` | Commit message. Default: `Update files`. |
+| `-h`, `--help` | Show the help text. |
+
+The first word that is not an option is the commit message, so
+`bash push-changes.sh "Fix login"` and `bash push-changes.sh -m "Fix login"` do the same thing.
+
+## What it does
+
+1. Switches to the chosen branch if needed.
+2. Stages everything (`git add -A`).
+3. Commits with the message. If nothing changed, it skips the commit.
+4. Pushes to `origin`. If the remote already has every commit, it does nothing.
+5. Retries a failed push 4 times, with 2, 4 and 8 seconds between tries.
 
 ## Notes
 
-- The script is currently hardcoded for the `jarvis-glasses` repo and branch `claude/friendly-franklin-y5xh4h`.
-- It stages everything (`git add -A`), so run `git status` first if you have files you don't want committed.
-- Includes automatic retries on push failure.
+- It stages everything, so run `git status` first if you have files you do not want to commit.
+- It fails with an error if the repository is in detached HEAD state and no branch is given.
+- It exits with code 1 if the push still fails after all retries.
+
+## Example
+
+```bash
+bash push-changes.sh --branch main "Update Orbital Weapons and Hidden Valley packs"
+```

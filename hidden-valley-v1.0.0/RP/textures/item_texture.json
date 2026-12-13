@@ -1,0 +1,9 @@
+{
+  "resource_pack_name": "hidden_valley",
+  "texture_name": "atlas.items",
+  "texture_data": {
+    "hvalley_remote": {
+      "textures": "textures/items/carrot_on_a_stick"
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Hidden Valley",
+    "description": "An underground world that looks like the surface: hills, trees, a pond and a painted sky. Get the VALLEY REMOTE from the creative inventory (Equipment).",
+    "uuid": "9715178b-c776-4a35-a079-f9a5c3563a4d",
+    "version": [
+      1,
+      0,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      21,
+      120
+    ]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "f8a366ac-c26c-4fc4-b325-70b867e35fbb",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "a58ff93c-ec72-49bb-8ba6-beeac8c9b71f",
+      "entry": "scripts/main.js",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.4.0"
+    },
+    {
+      "module_name": "@minecraft/server-ui",
+      "version": "2.0.0"
+    },
+    {
+      "uuid": "f7886e6c-5d93-43ad-95ad-5a9206cad237",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ]
+}

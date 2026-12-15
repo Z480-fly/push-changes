@@ -1,6 +1,6 @@
 // The VALLEY REMOTE: tap to place a Hidden Valley (with an outline preview first)
 // or remove one (which puts back exactly what was there).
-// It works in either hand: tap Use in the main hand, or double-tap Crouch (see main.js).
+// It works in either hand: tap Use in the main hand, or double-tap Sneak (see main.js).
 import { CommandPermissionLevel, EquipmentSlot, GameMode, ItemStack } from "@minecraft/server";
 import { ActionFormData, MessageFormData } from "@minecraft/server-ui";
 import { clearBox, placeBuild, planBuild, restoreBuild, roofCover, showOutline } from "./builds/place.js";
@@ -12,7 +12,7 @@ const AREA = "64 x 36 x 64, starting 2 blocks in front of you (6 below your feet
 const say = (player) => (msg) => player.sendMessage(PREFIX + msg);
 
 export const REMOTE_ID = "hvalley:remote";
-const HOW_TO = "Tap Use with it, or hold it in your off hand and double-tap Crouch.";
+const HOW_TO = "Tap Use with it, or hold it in your off hand and double-tap Sneak.";
 
 export function isRemote(item) {
   return item?.typeId === REMOTE_ID;
@@ -36,7 +36,7 @@ export function remoteHand(player) {
 
 export function giveRemote(player) {
   const item = new ItemStack(REMOTE_ID, 1);
-  item.setLore(["§7Place or remove a Hidden Valley", "§7Main hand: tap Use", "§7Off hand: double-tap Crouch"]);
+  item.setLore(["§7Place or remove a Hidden Valley", "§7Main hand: tap Use", "§7Off hand: double-tap Sneak"]);
   const inv = player.getComponent("minecraft:inventory")?.container;
   const left = inv ? inv.addItem(item) : item;
   if (left) player.dimension.spawnItem(left, player.location);

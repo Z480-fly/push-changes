@@ -2,7 +2,7 @@
 //
 // Bedrock only lets you "use" an off-hand item with the Off-hand Parity
 // experiment, and Realms can't turn experiments on. So the remote opens when
-// the player double-taps Crouch. On touch screens every tap of the Crouch
+// the player double-taps Sneak (the crouch button). On touch screens every tap of the Sneak
 // button is one short press, so a double tap is two presses close together.
 
 /** Ticks allowed between the two taps (20 ticks = 1 second). */

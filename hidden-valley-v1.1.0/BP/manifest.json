@@ -2,7 +2,7 @@
   "format_version": 2,
   "header": {
     "name": "Hidden Valley",
-    "description": "An underground world that looks like the surface: hills, trees, a pond and a painted sky. Get the VALLEY REMOTE from the creative inventory (Equipment). It works in either hand: tap Use in the main hand, or double-tap Crouch with it in the off hand.",
+    "description": "An underground world that looks like the surface: hills, trees, a pond and a painted sky. Get the VALLEY REMOTE from the creative inventory (Equipment). It works in either hand: tap Use in the main hand, or double-tap Sneak with it in the off hand.",
     "uuid": "9715178b-c776-4a35-a079-f9a5c3563a4d",
     "version": [
       1,

@@ -1,5 +1,5 @@
 // HIDDEN VALLEY: one item, the VALLEY REMOTE. Use it to place or remove a valley.
-// Main hand: tap Use. Either hand (this is how the off hand works): double-tap Crouch.
+// Main hand: tap Use. Either hand (this is how the off hand works): double-tap Sneak.
 import {
   ButtonState,
   CommandPermissionLevel,
@@ -19,7 +19,7 @@ world.afterEvents.itemUse.subscribe(({ itemStack, source }) => {
   if (isRemote(itemStack)) open(source);
 });
 
-// Either hand: double-tap Crouch. Bedrock can't "use" an off-hand item unless the
+// Either hand: double-tap Sneak. Bedrock can't "use" an off-hand item unless the
 // Off-hand Parity experiment is on, and Realms can't turn experiments on.
 const doubleTap = createDoubleTap();
 world.afterEvents.playerButtonInput.subscribe(
@@ -40,7 +40,7 @@ system.runInterval(() => {
     if (inOffHand.has(player.id)) continue;
     inOffHand.add(player.id);
     try {
-      player.onScreenDisplay.setActionBar("§aVALLEY REMOTE§r in your off hand: §edouble-tap Crouch§r to open it");
+      player.onScreenDisplay.setActionBar("§aVALLEY REMOTE§r in your off hand: §edouble-tap Sneak§r to open it");
     } catch {
       // not ready for UI yet; the hint is only a nicety
     }

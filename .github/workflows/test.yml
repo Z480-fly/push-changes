@@ -1,0 +1,33 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: ShellCheck
+        if: runner.os == 'Linux'
+        run: shellcheck push-changes.sh tests/test.sh
+
+      - name: Tests
+        run: bash tests/test.sh
+
+      - name: Tests with macOS bash 3.2
+        if: runner.os == 'macOS'
+        run: |
+          /bin/bash --version | head -1
+          TEST_BASH=/bin/bash /bin/bash tests/test.sh

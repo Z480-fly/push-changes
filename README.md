@@ -45,9 +45,3 @@ The first word that is not an option is the commit message, so
 ```bash
 bash push-changes.sh --branch main "Update Orbital Weapons and Hidden Valley packs"
 ```
-
-## Add-ons kept here
-
-- [`hidden-valley-v1.1.0/`](hidden-valley-v1.1.0/README.md): Hidden Valley, an
-  underground world for Bedrock 1.26.60+. The ready-to-import file is
-  `hidden-valley-v1.1.0/Hidden_Valley_v1.1.0.mcaddon`.

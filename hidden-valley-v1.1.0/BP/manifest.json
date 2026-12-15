@@ -2,17 +2,17 @@
   "format_version": 2,
   "header": {
     "name": "Hidden Valley",
-    "description": "An underground world that looks like the surface: hills, trees, a pond and a painted sky. Get the VALLEY REMOTE from the creative inventory (Equipment).",
+    "description": "An underground world that looks like the surface: hills, trees, a pond and a painted sky. Get the VALLEY REMOTE from the creative inventory (Equipment). It works in either hand: tap Use in the main hand, or double-tap Crouch with it in the off hand.",
     "uuid": "9715178b-c776-4a35-a079-f9a5c3563a4d",
     "version": [
       1,
-      0,
+      1,
       0
     ],
     "min_engine_version": [
       1,
-      21,
-      120
+      26,
+      60
     ]
   },
   "modules": [
@@ -21,7 +21,7 @@
       "uuid": "f8a366ac-c26c-4fc4-b325-70b867e35fbb",
       "version": [
         1,
-        0,
+        1,
         0
       ]
     },
@@ -32,7 +32,7 @@
       "entry": "scripts/main.js",
       "version": [
         1,
-        0,
+        1,
         0
       ]
     }
@@ -40,17 +40,17 @@
   "dependencies": [
     {
       "module_name": "@minecraft/server",
-      "version": "2.4.0"
+      "version": "2.11.0"
     },
     {
       "module_name": "@minecraft/server-ui",
-      "version": "2.0.0"
+      "version": "2.3.0"
     },
     {
       "uuid": "f7886e6c-5d93-43ad-95ad-5a9206cad237",
       "version": [
         1,
-        0,
+        1,
         0
       ]
     }

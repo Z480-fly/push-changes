@@ -1,6 +1,7 @@
 // The VALLEY REMOTE: tap to place a Hidden Valley (with an outline preview first)
 // or remove one (which puts back exactly what was there).
-import { CommandPermissionLevel, GameMode, ItemStack } from "@minecraft/server";
+// It works in either hand: tap Use in the main hand, or double-tap Crouch (see main.js).
+import { CommandPermissionLevel, EquipmentSlot, GameMode, ItemStack } from "@minecraft/server";
 import { ActionFormData, MessageFormData } from "@minecraft/server-ui";
 import { clearBox, placeBuild, planBuild, restoreBuild, roofCover, showOutline } from "./builds/place.js";
 import { distanceToBox } from "./builds/tiles.js";
@@ -10,17 +11,36 @@ export const PREFIX = "§2[§aVALLEY§2]§r ";
 const AREA = "64 x 36 x 64, starting 2 blocks in front of you (6 below your feet)";
 const say = (player) => (msg) => player.sendMessage(PREFIX + msg);
 
+export const REMOTE_ID = "hvalley:remote";
+const HOW_TO = "Tap Use with it, or hold it in your off hand and double-tap Crouch.";
+
 export function isRemote(item) {
-  return item?.typeId === "hvalley:remote";
+  return item?.typeId === REMOTE_ID;
+}
+
+/**
+ * Which hand holds a VALLEY REMOTE: "off", "main", or undefined.
+ * @param {import("@minecraft/server").Player} player
+ */
+export function remoteHand(player) {
+  try {
+    const eq = player.getComponent("minecraft:equippable");
+    if (!eq) return undefined;
+    if (isRemote(eq.getEquipment(EquipmentSlot.Offhand))) return "off";
+    if (isRemote(eq.getEquipment(EquipmentSlot.Mainhand))) return "main";
+  } catch {
+    // player left or isn't loaded yet
+  }
+  return undefined;
 }
 
 export function giveRemote(player) {
-  const item = new ItemStack("hvalley:remote", 1);
-  item.setLore(["§7Use: place or remove a Hidden Valley"]);
+  const item = new ItemStack(REMOTE_ID, 1);
+  item.setLore(["§7Place or remove a Hidden Valley", "§7Main hand: tap Use", "§7Off hand: double-tap Crouch"]);
   const inv = player.getComponent("minecraft:inventory")?.container;
   const left = inv ? inv.addItem(item) : item;
   if (left) player.dimension.spawnItem(left, player.location);
-  say(player)("§aVALLEY REMOTE§r issued. §7Use it to place or remove a Hidden Valley.");
+  say(player)(`§aVALLEY REMOTE§r issued. §7${HOW_TO}`);
 }
 
 /** Creative-mode players and operators only (it rewrites a big area). */
@@ -52,7 +72,10 @@ export async function openRemote(player) {
   const near = valleysNear(player);
   const form = new ActionFormData()
     .title("VALLEY REMOTE")
-    .body(near.length ? `Nearest valley: ${near[0].distance} blocks away.` : "No valleys nearby.");
+    .body(
+      (near.length ? `Nearest valley: ${near[0].distance} blocks away.` : "No valleys nearby.") +
+        `\n\n§7Works in either hand. ${HOW_TO}§r`
+    );
   const actions = [];
   form.button(`Place: HIDDEN VALLEY\n§8${AREA}`);
   actions.push(() => previewPlace(player));

@@ -3,7 +3,7 @@
   "texture_name": "atlas.items",
   "texture_data": {
     "hvalley_remote": {
-      "textures": "textures/items/carrot_on_a_stick"
+      "textures": "textures/items/hvalley_remote"
     }
   }
 }

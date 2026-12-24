@@ -23,13 +23,13 @@ on:
         default: "iPhone 11"
         type: string
       mac:
-        description: "Kind of Mac. If one waits too long for a free machine, try the other."
+        description: "Kind of Mac. The Intel one is much slower and fails more, but is often free sooner."
         required: false
-        default: "macos-26-intel"
+        default: "macos-26"
         type: choice
         options:
-          - "macos-26-intel"
           - "macos-26"
+          - "macos-26-intel"
   push:
     paths:
       - "iphone-check/**"
@@ -39,13 +39,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: iphone-check-${{ github.ref }}-${{ inputs.mac || 'macos-26-intel' }}
+  group: iphone-check-${{ github.ref }}-${{ inputs.mac || 'macos-26' }}
   cancel-in-progress: true
 
 jobs:
   check:
     name: iPhone Safari
-    runs-on: ${{ inputs.mac || 'macos-26-intel' }}
+    runs-on: ${{ inputs.mac || 'macos-26' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7

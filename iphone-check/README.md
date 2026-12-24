@@ -27,13 +27,14 @@ type a private link, such as an invite.
 
 ## Which Mac
 
-A run takes about 10 to 20 minutes, most of it starting the iPhone. It uses one
-of GitHub's Intel Macs, which are slow but were free when the newer ones had a
-queue. GitHub drops a run that waits 15 minutes for a Mac. If that happens, run it
-again and choose the other kind of Mac.
+A run takes about 6 minutes, plus the wait for a free Mac. The wait is often 5 to
+10 minutes. GitHub drops a run that waits 15 minutes. If that happens, run it
+again.
 
-Safari sometimes freezes on these Macs. The check then opens it again and redoes
-that page, up to 3 times, so a run can take longer than usual and still be fine.
+You can pick an Intel Mac instead. Those are often free sooner, but they take
+over 10 minutes and fail more often.
+
+If Safari freezes, the check opens it again and redoes that page, up to 3 times.
 
 ## Cost
 

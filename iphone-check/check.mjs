@@ -60,7 +60,9 @@ function makePhone() {
   throw new Error(`No simulator for "${model}". This Mac has: ${[...new Set(names)].join(', ')}`);
 }
 
-async function webdriver(method, path, body, seconds = 60) {
+// The waits are long because GitHub's Intel Macs are slow. If a request to start
+// Safari is dropped early, Safari stays tied to it and every retry is refused.
+async function webdriver(method, path, body, seconds = 180) {
   const response = await fetch(DRIVER + path, {
     method,
     headers: { 'content-type': 'application/json' },
@@ -75,16 +77,15 @@ async function webdriver(method, path, body, seconds = 60) {
 async function openSafari(phone) {
   for (let attempt = 1; ; attempt += 1) {
     try {
-      const { sessionId } = await webdriver('POST', '/session', {
-        capabilities: {
-          alwaysMatch: {
-            browserName: 'Safari',
-            platformName: 'iOS',
-            'safari:useSimulator': true,
-            'safari:deviceUDID': phone.id,
-          },
+      const capabilities = {
+        alwaysMatch: {
+          browserName: 'Safari',
+          platformName: 'iOS',
+          'safari:useSimulator': true,
+          'safari:deviceUDID': phone.id,
         },
-      });
+      };
+      const { sessionId } = await webdriver('POST', '/session', { capabilities }, 300);
       return `/session/${sessionId}`;
     } catch (error) {
       if (attempt === 3) throw error;

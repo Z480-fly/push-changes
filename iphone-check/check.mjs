@@ -83,16 +83,32 @@ async function webdriver(method, path, body, seconds = ANSWER_LIMIT) {
 
 let driver;
 
+/** Waits until safaridriver answers. That takes over 10 seconds on a slow Mac. */
+async function driverIsReady() {
+  const end = Date.now() + ANSWER_LIMIT * 1000;
+  for (;;) {
+    try {
+      await webdriver('GET', '/status', undefined, 10);
+      return;
+    } catch (error) {
+      if (Date.now() > end) throw new Error('safaridriver did not start', { cause: error });
+      await sleep(1000);
+    }
+  }
+}
+
 /** Opens Safari from scratch, and drops the one from before if there is one. */
 async function openSafari(phone) {
-  driver?.kill('SIGKILL');
-  try {
-    simctl('terminate', phone.id, 'com.apple.mobilesafari');
-  } catch {
-    // Safari was not open.
+  if (driver) {
+    driver.kill('SIGKILL');
+    try {
+      simctl('terminate', phone.id, 'com.apple.mobilesafari');
+    } catch {
+      // Safari was not open.
+    }
   }
   driver = spawn('safaridriver', ['--port', new URL(DRIVER).port], { stdio: 'inherit' });
-  await sleep(2000);
+  await driverIsReady();
   for (let attempt = 1; ; attempt += 1) {
     try {
       const capabilities = {

@@ -23,6 +23,13 @@ type a private link, such as an invite.
   still takes a real iPhone.
 - It only opens pages that anyone can open. It does not sign in anywhere.
 
+## Which Mac
+
+A run takes about 10 to 20 minutes, most of it starting the iPhone. It uses one
+of GitHub's Intel Macs, which are slow but were free when the newer ones had a
+queue. GitHub drops a run that waits 15 minutes for a Mac. If that happens, run it
+again and choose the other kind of Mac.
+
 ## Cost
 
 GitHub's Macs are free for public repositories. The same job in a private

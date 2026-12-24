@@ -33,11 +33,14 @@ function checkAddress(text) {
   return url;
 }
 
+// The time limits are long on purpose. GitHub's Intel Macs are slow, and a new
+// iPhone's first start alone can take over 5 minutes there. The workflow has its
+// own limit for a run that is really stuck.
 const simctl = (...args) =>
   execFileSync('xcrun', ['simctl', ...args], {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'inherit'],
-    timeout: 5 * 60_000,
+    timeout: 20 * 60_000,
   });
 
 const started = Date.now();
@@ -60,9 +63,9 @@ function makePhone() {
   throw new Error(`No simulator for "${model}". This Mac has: ${[...new Set(names)].join(', ')}`);
 }
 
-// The waits are long because GitHub's Intel Macs are slow. If a request to start
-// Safari is dropped early, Safari stays tied to it and every retry is refused.
-async function webdriver(method, path, body, seconds = 180) {
+// If a request to start Safari is dropped early, Safari stays tied to it and
+// refuses every retry, so this waits longer than Safari's own limits.
+async function webdriver(method, path, body, seconds = 290) {
   const response = await fetch(DRIVER + path, {
     method,
     headers: { 'content-type': 'application/json' },
@@ -85,7 +88,7 @@ async function openSafari(phone) {
           'safari:deviceUDID': phone.id,
         },
       };
-      const { sessionId } = await webdriver('POST', '/session', { capabilities }, 300);
+      const { sessionId } = await webdriver('POST', '/session', { capabilities });
       return `/session/${sessionId}`;
     } catch (error) {
       if (attempt === 3) throw error;

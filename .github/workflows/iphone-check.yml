@@ -46,7 +46,7 @@ jobs:
   check:
     name: iPhone Safari
     runs-on: ${{ inputs.mac || 'macos-26-intel' }}
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
         with:

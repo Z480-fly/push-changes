@@ -22,6 +22,14 @@ on:
         required: false
         default: "iPhone 11"
         type: string
+      mac:
+        description: "Kind of Mac. If one waits too long for a free machine, try the other."
+        required: false
+        default: "macos-26-intel"
+        type: choice
+        options:
+          - "macos-26-intel"
+          - "macos-26"
   push:
     paths:
       - "iphone-check/**"
@@ -31,14 +39,14 @@ permissions:
   contents: read
 
 concurrency:
-  group: iphone-check-${{ github.ref }}
+  group: iphone-check-${{ github.ref }}-${{ inputs.mac || 'macos-26-intel' }}
   cancel-in-progress: true
 
 jobs:
   check:
     name: iPhone Safari
-    runs-on: macos-26
-    timeout-minutes: 15
+    runs-on: ${{ inputs.mac || 'macos-26-intel' }}
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
         with:

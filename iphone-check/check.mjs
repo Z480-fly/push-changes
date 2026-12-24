@@ -6,12 +6,12 @@
 // Set IPHONE to choose a model. The default is iPhone 11.
 
 import { execFileSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { appendFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
-const DRIVER = 'http://127.0.0.1:4555';
 const MAX_PHOTOS_PER_PAGE = 6;
 const TRIES_PER_PAGE = 3;
 // In seconds. One request to a working Safari takes well under a minute, even on
@@ -70,7 +70,7 @@ function makePhone() {
 }
 
 async function webdriver(method, path, body, seconds = ANSWER_LIMIT) {
-  const response = await fetch(DRIVER + path, {
+  const response = await fetch(`http://127.0.0.1:${port}${path}`, {
     method,
     headers: { 'content-type': 'application/json' },
     body: body ? JSON.stringify(body) : undefined,
@@ -82,33 +82,53 @@ async function webdriver(method, path, body, seconds = ANSWER_LIMIT) {
 }
 
 let driver;
+let port = 4554;
 
-/** Waits until safaridriver answers. That takes over 10 seconds on a slow Mac. */
-async function driverIsReady() {
-  const end = Date.now() + ANSWER_LIMIT * 1000;
-  for (;;) {
-    try {
-      await webdriver('GET', '/status', undefined, 10);
-      return;
-    } catch (error) {
-      if (Date.now() > end) throw new Error('safaridriver did not start', { cause: error });
-      await sleep(1000);
+/** Starts safaridriver and waits until it answers, which can take a while on a slow Mac. */
+async function startDriver() {
+  for (let attempt = 1; ; attempt += 1) {
+    // A new port each time, because the last one can stay busy after a freeze.
+    port += 1;
+    driver = spawn('safaridriver', ['--port', String(port)], { stdio: 'inherit' });
+    const end = Date.now() + ANSWER_LIMIT * 1000;
+    while (Date.now() < end) {
+      try {
+        await webdriver('GET', '/status', undefined, 10);
+        return;
+      } catch {
+        await sleep(1000);
+      }
     }
+    await stopDriver();
+    if (attempt === 3) throw new Error('safaridriver did not start in 3 tries');
+    log('safaridriver did not start. Trying again.');
   }
 }
 
-/** Opens Safari from scratch, and drops the one from before if there is one. */
-async function openSafari(phone) {
-  if (driver) {
+async function stopDriver() {
+  if (!driver) return;
+  if (driver.exitCode === null && driver.signalCode === null) {
+    const gone = once(driver, 'exit');
+    driver.kill();
+    await Promise.race([gone, sleep(10_000, undefined, { ref: false })]);
     driver.kill('SIGKILL');
-    try {
-      simctl('terminate', phone.id, 'com.apple.mobilesafari');
-    } catch {
-      // Safari was not open.
-    }
   }
-  driver = spawn('safaridriver', ['--port', new URL(DRIVER).port], { stdio: 'inherit' });
-  await driverIsReady();
+  driver = undefined;
+}
+
+/** Closes Safari after a problem, so that it can be opened from scratch. */
+async function closeSafari(phone, session) {
+  await webdriver('DELETE', session, undefined, 20).catch(() => {});
+  await stopDriver();
+  try {
+    simctl('terminate', phone.id, 'com.apple.mobilesafari');
+  } catch {
+    // It was closed already.
+  }
+}
+
+async function openSafari(phone) {
+  await startDriver();
   for (let attempt = 1; ; attempt += 1) {
     try {
       const capabilities = {
@@ -190,12 +210,13 @@ try {
           throw new Error(`Safari could not finish ${path} in ${attempt} tries. The last problem: ${error.message}`);
         }
         log(`Safari had a problem (${error.message}). Opening it again.`);
+        await closeSafari(phone, session);
         session = await openSafari(phone);
       }
     }
   }
 } finally {
-  driver?.kill('SIGKILL');
+  await stopDriver();
   simctl('delete', phone.id);
 }
 

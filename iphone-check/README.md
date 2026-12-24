@@ -11,6 +11,8 @@ one of GitHub's Macs, and keeps photos of it.
    them as they are to check the Karrotxtwo profile page on an iPhone 11.
 3. Open the run. It turns red if a page can be dragged sideways or has a broken
    picture. The photos are under Artifacts as `iphone-photos`, for 7 days.
+   Each page has one photo of the whole phone, where Safari's welcome tip covers
+   a corner, and then photos of the page itself from top to bottom.
 
 **This repository is public, so the address and the photos are too.** Do not
 type a private link, such as an invite.

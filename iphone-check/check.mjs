@@ -6,7 +6,7 @@
 // Set IPHONE to choose a model. The default is iPhone 11.
 
 import { execFileSync, spawn } from 'node:child_process';
-import { appendFileSync, mkdirSync, rmSync } from 'node:fs';
+import { appendFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -121,10 +121,14 @@ async function checkPage(session, phone, path, number) {
   const page = await run(LOOK);
 
   const steps = Math.min(MAX_PHOTOS_PER_PAGE, Math.ceil(page.height / page.view));
+  // One photo of the whole phone. A new iPhone shows a Safari tip over part of it.
+  simctl('io', phone.id, 'screenshot', join(photos, `page-${number}-whole-phone.png`));
+  // Then the page from top to bottom, without Safari's bars or tips.
   for (let step = 0; step < steps; step += 1) {
     await run('scrollTo(0, arguments[0])', step * page.view);
     await sleep(700);
-    simctl('io', phone.id, 'screenshot', join(photos, `page-${number}-photo-${step + 1}.png`));
+    const png = await webdriver('GET', `${session}/screenshot`);
+    writeFileSync(join(photos, `page-${number}-part-${step + 1}.png`), Buffer.from(png, 'base64'));
   }
 
   const problems = [];
@@ -132,7 +136,7 @@ async function checkPage(session, phone, path, number) {
     problems.push(`can be dragged sideways: ${page.width} wide on a ${page.screen} wide screen`);
   }
   for (const picture of page.brokenPictures) problems.push(`broken picture: ${picture}`);
-  return { url, title: page.title, photos: steps, problems };
+  return { url, title: page.title, photos: steps + 1, problems };
 }
 
 rmSync(photos, { recursive: true, force: true });

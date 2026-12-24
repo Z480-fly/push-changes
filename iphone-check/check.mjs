@@ -13,6 +13,12 @@ import { fileURLToPath } from 'node:url';
 
 const DRIVER = 'http://127.0.0.1:4555';
 const MAX_PHOTOS_PER_PAGE = 6;
+const TRIES_PER_PAGE = 3;
+// In seconds. One request to a working Safari takes well under a minute, even on
+// a slow Mac. Starting Safari has its own limits inside safaridriver, and this has
+// to be longer than those: a dropped request leaves Safari tied to it.
+const ANSWER_LIMIT = 120;
+const START_LIMIT = 290;
 const photos = join(dirname(fileURLToPath(import.meta.url)), 'photos');
 
 const [address, ...paths] = process.argv.slice(2);
@@ -63,9 +69,7 @@ function makePhone() {
   throw new Error(`No simulator for "${model}". This Mac has: ${[...new Set(names)].join(', ')}`);
 }
 
-// If a request to start Safari is dropped early, Safari stays tied to it and
-// refuses every retry, so this waits longer than Safari's own limits.
-async function webdriver(method, path, body, seconds = 290) {
+async function webdriver(method, path, body, seconds = ANSWER_LIMIT) {
   const response = await fetch(DRIVER + path, {
     method,
     headers: { 'content-type': 'application/json' },
@@ -77,7 +81,18 @@ async function webdriver(method, path, body, seconds = 290) {
   return value;
 }
 
+let driver;
+
+/** Opens Safari from scratch, and drops the one from before if there is one. */
 async function openSafari(phone) {
+  driver?.kill('SIGKILL');
+  try {
+    simctl('terminate', phone.id, 'com.apple.mobilesafari');
+  } catch {
+    // Safari was not open.
+  }
+  driver = spawn('safaridriver', ['--port', new URL(DRIVER).port], { stdio: 'inherit' });
+  await sleep(2000);
   for (let attempt = 1; ; attempt += 1) {
     try {
       const capabilities = {
@@ -88,7 +103,7 @@ async function openSafari(phone) {
           'safari:deviceUDID': phone.id,
         },
       };
-      const { sessionId } = await webdriver('POST', '/session', { capabilities });
+      const { sessionId } = await webdriver('POST', '/session', { capabilities }, START_LIMIT);
       return `/session/${sessionId}`;
     } catch (error) {
       if (attempt === 3) throw error;
@@ -144,18 +159,27 @@ mkdirSync(photos, { recursive: true });
 
 const phone = makePhone();
 log(`Starting ${model} with iOS ${phone.ios}`);
-const driver = spawn('safaridriver', ['--port', new URL(DRIVER).port, '--diagnose'], { stdio: 'inherit' });
 const results = [];
 try {
   simctl('bootstatus', phone.id, '-b');
   log('The iPhone is on. Opening Safari');
-  const session = await openSafari(phone);
+  let session = await openSafari(phone);
   for (const [index, path] of pages.entries()) {
-    results.push(await checkPage(session, phone, path, index + 1));
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        results.push(await checkPage(session, phone, path, index + 1));
+        break;
+      } catch (error) {
+        if (attempt === TRIES_PER_PAGE) {
+          throw new Error(`Safari could not finish ${path} in ${attempt} tries. The last problem: ${error.message}`);
+        }
+        log(`Safari had a problem (${error.message}). Opening it again.`);
+        session = await openSafari(phone);
+      }
+    }
   }
-  await webdriver('DELETE', session);
 } finally {
-  driver.kill();
+  driver?.kill('SIGKILL');
   simctl('delete', phone.id);
 }
 

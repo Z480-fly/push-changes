@@ -32,6 +32,9 @@ of GitHub's Intel Macs, which are slow but were free when the newer ones had a
 queue. GitHub drops a run that waits 15 minutes for a Mac. If that happens, run it
 again and choose the other kind of Mac.
 
+Safari sometimes freezes on these Macs. The check then opens it again and redoes
+that page, up to 3 times, so a run can take longer than usual and still be fine.
+
 ## Cost
 
 GitHub's Macs are free for public repositories. The same job in a private

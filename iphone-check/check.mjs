@@ -1,0 +1,155 @@
+// Opens web pages in the real iPhone Safari, inside Apple's iPhone simulator, and
+// takes photos of what it shows. Runs on a Mac with Xcode. No packages needed.
+//
+//   node iphone-check/check.mjs https://example.com "/" "/#about"
+//
+// Set IPHONE to choose a model. The default is iPhone 11.
+
+import { execFileSync, spawn } from 'node:child_process';
+import { appendFileSync, mkdirSync, rmSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+
+const DRIVER = 'http://127.0.0.1:4555';
+const MAX_PHOTOS_PER_PAGE = 6;
+const photos = join(dirname(fileURLToPath(import.meta.url)), 'photos');
+
+const [address, ...paths] = process.argv.slice(2);
+const model = process.env.IPHONE || 'iPhone 11';
+const site = checkAddress(address);
+const pages = paths.length ? paths : ['/'];
+
+function checkAddress(text) {
+  let url;
+  try {
+    url = new URL(text);
+  } catch {
+    throw new Error(`"${text}" is not a web address. It has to start with https://`);
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+    throw new Error('Only http and https addresses work.');
+  }
+  return url;
+}
+
+const simctl = (...args) =>
+  execFileSync('xcrun', ['simctl', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
+
+/** Makes a new iPhone of the chosen model, on the newest iOS that model can run. */
+function makePhone() {
+  const { runtimes } = JSON.parse(simctl('list', 'runtimes', '--json'));
+  const usable = runtimes
+    .filter((runtime) => runtime.isAvailable && runtime.platform === 'iOS')
+    .sort((a, b) => b.version.localeCompare(a.version, 'en', { numeric: true }));
+  for (const runtime of usable) {
+    const type = runtime.supportedDeviceTypes.find((device) => device.name === model);
+    if (type) {
+      const id = simctl('create', 'iphone-check', type.identifier, runtime.identifier).trim();
+      return { id, ios: runtime.version };
+    }
+  }
+  const names = usable.flatMap((runtime) => runtime.supportedDeviceTypes.map((d) => d.name));
+  throw new Error(`No simulator for "${model}". This Mac has: ${[...new Set(names)].join(', ')}`);
+}
+
+async function webdriver(method, path, body) {
+  const response = await fetch(DRIVER + path, {
+    method,
+    headers: { 'content-type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(120_000),
+  });
+  const { value } = await response.json();
+  if (value?.error) throw new Error(`${value.error}: ${value.message}`);
+  return value;
+}
+
+async function openSafari(phone) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      const { sessionId } = await webdriver('POST', '/session', {
+        capabilities: {
+          alwaysMatch: {
+            browserName: 'Safari',
+            platformName: 'iOS',
+            'safari:useSimulator': true,
+            'safari:deviceUDID': phone.id,
+          },
+        },
+      });
+      return `/session/${sessionId}`;
+    } catch (error) {
+      if (attempt === 5) throw error;
+      console.log(`Safari was not ready (${error.message}). Trying again.`);
+      await sleep(5000);
+    }
+  }
+}
+
+/** Runs inside the page. */
+const LOOK = `
+  const root = document.documentElement;
+  return {
+    title: document.title,
+    screen: innerWidth,
+    width: root.scrollWidth,
+    height: root.scrollHeight,
+    view: innerHeight,
+    brokenPictures: [...document.images]
+      .filter((image) => image.complete && image.naturalWidth === 0 && image.currentSrc)
+      .map((image) => image.currentSrc),
+  };`;
+
+async function checkPage(session, phone, path, number) {
+  const url = new URL(path, site).href;
+  await webdriver('POST', `${session}/url`, { url });
+  await sleep(2500);
+  const run = (script, ...args) => webdriver('POST', `${session}/execute/sync`, { script, args });
+  const page = await run(LOOK);
+
+  const steps = Math.min(MAX_PHOTOS_PER_PAGE, Math.ceil(page.height / page.view));
+  for (let step = 0; step < steps; step += 1) {
+    await run('scrollTo(0, arguments[0])', step * page.view);
+    await sleep(700);
+    simctl('io', phone.id, 'screenshot', join(photos, `page-${number}-photo-${step + 1}.png`));
+  }
+
+  const problems = [];
+  if (page.width > page.screen + 1) {
+    problems.push(`can be dragged sideways: ${page.width} wide on a ${page.screen} wide screen`);
+  }
+  for (const picture of page.brokenPictures) problems.push(`broken picture: ${picture}`);
+  return { url, title: page.title, photos: steps, problems };
+}
+
+rmSync(photos, { recursive: true, force: true });
+mkdirSync(photos, { recursive: true });
+
+const phone = makePhone();
+console.log(`${model}, iOS ${phone.ios}`);
+const driver = spawn('safaridriver', ['--port', new URL(DRIVER).port], { stdio: 'inherit' });
+const results = [];
+try {
+  simctl('bootstatus', phone.id, '-b');
+  const session = await openSafari(phone);
+  for (const [index, path] of pages.entries()) {
+    results.push(await checkPage(session, phone, path, index + 1));
+  }
+  await webdriver('DELETE', session);
+} finally {
+  driver.kill();
+  simctl('delete', phone.id);
+}
+
+const failed = results.some((result) => result.problems.length > 0);
+const report = [
+  `## ${failed ? 'Problems found' : 'Looks fine'}: ${model}, iOS ${phone.ios}, Safari`,
+  ...results.flatMap(({ url, title, photos: count, problems }, index) => [
+    `- Page ${index + 1}, ${url} ("${title}"): ${count} photo(s)`,
+    ...problems.map((problem) => `  - ${problem}`),
+  ]),
+].join('\n');
+console.log(report);
+if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${report}\n`);
+process.exitCode = failed ? 1 : 0;

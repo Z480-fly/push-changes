@@ -1,0 +1,66 @@
+name: iPhone check
+
+# Opens a web page in the real iPhone Safari, inside Apple's iPhone simulator,
+# and keeps photos of it. GitHub's Macs are free here because this repository is
+# public. That also means anyone can see the address and the photos.
+
+on:
+  workflow_dispatch:
+    inputs:
+      address:
+        description: "Web address to open. It will be public, so no private links."
+        required: true
+        default: "https://karrotxtwo.vercel.app"
+        type: string
+      pages:
+        description: "Pages on it to photograph, with spaces between them"
+        required: false
+        default: "/ /#the-undervault /#beta"
+        type: string
+      iphone:
+        description: "iPhone model"
+        required: false
+        default: "iPhone 11"
+        type: string
+  push:
+    paths:
+      - "iphone-check/**"
+      - ".github/workflows/iphone-check.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: iPhone Safari
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Let tests drive Safari
+        run: sudo safaridriver --enable
+
+      - name: Open the pages on the iPhone
+        env:
+          ADDRESS: ${{ inputs.address || 'https://karrotxtwo.vercel.app' }}
+          PAGES: ${{ inputs.pages || '/ /#the-undervault /#beta' }}
+          IPHONE: ${{ inputs.iphone || 'iPhone 11' }}
+        run: |
+          read -ra pages <<< "$PAGES"
+          node iphone-check/check.mjs "$ADDRESS" "${pages[@]}"
+
+      - name: Keep the photos
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: iphone-photos
+          path: iphone-check/photos/
+          retention-days: 7
+          if-no-files-found: ignore

@@ -56,6 +56,10 @@ jobs:
           read -ra pages <<< "$PAGES"
           node iphone-check/check.mjs "$ADDRESS" "${pages[@]}"
 
+      - name: Show what Safari's driver did
+        if: ${{ failure() }}
+        run: tail -c 20000 ~/Library/Logs/com.apple.WebDriver/* || true
+
       - name: Keep the photos
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7

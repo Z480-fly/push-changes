@@ -34,7 +34,14 @@ function checkAddress(text) {
 }
 
 const simctl = (...args) =>
-  execFileSync('xcrun', ['simctl', ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
+  execFileSync('xcrun', ['simctl', ...args], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'inherit'],
+    timeout: 5 * 60_000,
+  });
+
+const started = Date.now();
+const log = (text) => console.log(`${String(Math.round((Date.now() - started) / 1000)).padStart(4)}s  ${text}`);
 
 /** Makes a new iPhone of the chosen model, on the newest iOS that model can run. */
 function makePhone() {
@@ -53,12 +60,12 @@ function makePhone() {
   throw new Error(`No simulator for "${model}". This Mac has: ${[...new Set(names)].join(', ')}`);
 }
 
-async function webdriver(method, path, body) {
+async function webdriver(method, path, body, seconds = 60) {
   const response = await fetch(DRIVER + path, {
     method,
     headers: { 'content-type': 'application/json' },
     body: body ? JSON.stringify(body) : undefined,
-    signal: AbortSignal.timeout(120_000),
+    signal: AbortSignal.timeout(seconds * 1000),
   });
   const { value } = await response.json();
   if (value?.error) throw new Error(`${value.error}: ${value.message}`);
@@ -80,8 +87,8 @@ async function openSafari(phone) {
       });
       return `/session/${sessionId}`;
     } catch (error) {
-      if (attempt === 5) throw error;
-      console.log(`Safari was not ready (${error.message}). Trying again.`);
+      if (attempt === 3) throw error;
+      log(`Safari was not ready (${error.message}). Trying again.`);
       await sleep(5000);
     }
   }
@@ -103,6 +110,7 @@ const LOOK = `
 
 async function checkPage(session, phone, path, number) {
   const url = new URL(path, site).href;
+  log(`Opening ${url}`);
   await webdriver('POST', `${session}/url`, { url });
   await sleep(2500);
   const run = (script, ...args) => webdriver('POST', `${session}/execute/sync`, { script, args });
@@ -127,11 +135,12 @@ rmSync(photos, { recursive: true, force: true });
 mkdirSync(photos, { recursive: true });
 
 const phone = makePhone();
-console.log(`${model}, iOS ${phone.ios}`);
-const driver = spawn('safaridriver', ['--port', new URL(DRIVER).port], { stdio: 'inherit' });
+log(`Starting ${model} with iOS ${phone.ios}`);
+const driver = spawn('safaridriver', ['--port', new URL(DRIVER).port, '--diagnose'], { stdio: 'inherit' });
 const results = [];
 try {
   simctl('bootstatus', phone.id, '-b');
+  log('The iPhone is on. Opening Safari');
   const session = await openSafari(phone);
   for (const [index, path] of pages.entries()) {
     results.push(await checkPage(session, phone, path, index + 1));

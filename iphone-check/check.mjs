@@ -19,6 +19,8 @@ const TRIES_PER_PAGE = 3;
 // to be longer than those: a dropped request leaves Safari tied to it.
 const ANSWER_LIMIT = 120;
 const START_LIMIT = 290;
+// Right after the iPhone starts it is busy, and the first tries often fail.
+const CONNECT_LIMIT = 600;
 const photos = join(dirname(fileURLToPath(import.meta.url)), 'photos');
 
 const [address, ...paths] = process.argv.slice(2);
@@ -129,7 +131,13 @@ async function closeSafari(phone, session) {
 
 async function openSafari(phone) {
   await startDriver();
-  for (let attempt = 1; ; attempt += 1) {
+  try {
+    simctl('launch', phone.id, 'com.apple.mobilesafari');
+  } catch {
+    // safaridriver opens Safari itself if this did not.
+  }
+  const end = Date.now() + CONNECT_LIMIT * 1000;
+  for (;;) {
     try {
       const capabilities = {
         alwaysMatch: {
@@ -142,7 +150,7 @@ async function openSafari(phone) {
       const { sessionId } = await webdriver('POST', '/session', { capabilities }, START_LIMIT);
       return `/session/${sessionId}`;
     } catch (error) {
-      if (attempt === 3) throw error;
+      if (Date.now() > end) throw error;
       log(`Safari was not ready (${error.message}). Trying again.`);
       await sleep(5000);
     }
